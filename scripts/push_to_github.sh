@@ -46,8 +46,27 @@ else
   echo "已提交变更"
 fi
 
+# 推送前先验证令牌权限，失败时给出明确原因，而不是让用户看 git 的 403
+echo "正在验证令牌权限 ..."
+REPO_JSON=$(curl -s -H "Authorization: token ${GITHUB_TOKEN}" \
+  "https://api.github.com/repos/perfectcx/local-karaoke")
+if echo "$REPO_JSON" | grep -q '"message"[[:space:]]*:[[:space:]]*"Not Found"'; then
+  echo "错误：令牌看不到仓库 local-karaoke（细粒度令牌需勾选该仓库）。" >&2
+  exit 1
+fi
+if ! echo "$REPO_JSON" | tr ',' '\n' | grep -q '"push"[[:space:]]*:[[:space:]]*true'; then
+  echo "错误：令牌没有仓库写权限。" >&2
+  echo "  - Classic 令牌：重新生成时勾选 repo（或 public_repo）。" >&2
+  echo "  - 细粒度令牌：勾选仓库 local-karaoke，Contents 设为 Read and write。" >&2
+  echo "  可运行 bash scripts/diagnose_github_token.sh 查看详细诊断。" >&2
+  exit 1
+fi
+
 echo "正在推送到 $REMOTE_URL ..."
-git push -u "$AUTH_URL" main
+# 不用 -u：否则会把带令牌的 URL 写进 .git/config
+git push "$AUTH_URL" "main:main"
+git config branch.main.remote origin
+git config branch.main.merge refs/heads/main
 unset AUTH_URL
 
 echo "推送完成：https://github.com/perfectcx/local-karaoke"
