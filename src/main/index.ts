@@ -7,6 +7,10 @@ import { getState, patchState } from './store';
 // 开发模式由 npm run dev 显式传入 --dev；npm start 始终加载已构建的本地页面
 const isDev = process.argv.includes('--dev');
 
+// 禁用硬件加速：纯 2D 界面无需 GPU，避免在部分环境出现
+// "GPU process isn't usable. Goodbye." 导致应用启动即退出。
+app.disableHardwareAcceleration();
+
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1360,
